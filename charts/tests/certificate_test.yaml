@@ -7,28 +7,39 @@ release:
 values:
   - ../ci/all-on-values.yaml
 tests:
-  - it: issues the certificate from the internal CA with the 6 names
+  - it: issues the certificate for the Services and the pod names that silo uses between the pods
     asserts:
       - isKind: { of: Certificate }
-      - equal: { path: metadata.name, value: s3-test-minio-certificate }
+      - equal: { path: metadata.name, value: minio-certificate }
       - equal: { path: metadata.namespace, value: test }
-      - equal: { path: spec.secretName, value: s3-test-minio-tls }
+      - equal: { path: spec.secretName, value: minio-tls }
       - equal: { path: spec.duration, value: 8760h }
       - equal: { path: spec.renewBefore, value: 720h }
-      - equal: { path: spec.subject.organizations, value: [raulstechtips] }
-      - equal: { path: spec.issuerRef, value: { name: raulstechtips-internal-ca-issuer, kind: ClusterIssuer } }
+      - equal: { path: spec.subject.organizations, value: [fake-org] }
+      - equal: { path: spec.issuerRef, value: { name: fake-issuer, kind: Issuer } }
       - equal:
           path: spec.dnsNames
           value:
+            - minio
             - minio.test
             - minio.test.svc
             - minio.test.svc.cluster.local
-            - "*.s3-test-hl.test.svc.cluster.local"
-            - "*.test.svc.cluster.local"
-            - "*.s3-test.minio.test.svc.cluster.local"
+            - minio-console.test.svc
+            - minio-console.test.svc.cluster.local
+            - "*.minio-svc.test.svc"
+            - "*.minio-svc.test.svc.cluster.local"
+
+  - it: calculates the names from silo.fullnameOverride
+    set:
+      silo.fullnameOverride: s3
+      silo.tls.certSecret: s3-tls
+    asserts:
+      - equal: { path: metadata.name, value: s3-certificate }
+      - equal: { path: spec.secretName, value: s3-tls }
+      - contains: { path: spec.dnsNames, content: "*.s3-svc.test.svc" }
 
   - it: renders no certificate when TLS is off
     set:
-      tls.enabled: false
+      silo.tls.enabled: false
     asserts:
       - hasDocuments: { count: 0 }

@@ -1,6 +1,7 @@
 suite: Render guards
 templates:
-  - templates/env-configuration-secret.yaml
+  - templates/credentials-secret.yaml
+  - templates/certificate.yaml
   - templates/ingressroutes.yaml
 release:
   name: minio-test
@@ -8,21 +9,38 @@ release:
 values:
   - ../ci/all-on-values.yaml
 tests:
-  - it: fails when the config Secret is not an existing (Infisical) Secret
-    template: templates/env-configuration-secret.yaml
+  - it: fails when the credentials do not come from an existing (Infisical) Secret
+    template: templates/credentials-secret.yaml
     set:
-      tenant.configSecret.existingSecret: false
+      silo.existingSecret: ""
     asserts:
       - failedTemplate:
-          errorMessage: tenant.configSecret.existingSecret must be true, because the config Secret comes from Infisical and never from chart values
+          errorMessage: "silo.existingSecret is required, because the root credentials come from Infisical and never from chart values"
 
   - it: fails when OIDC is on without a discovery URL
-    template: templates/env-configuration-secret.yaml
+    template: templates/credentials-secret.yaml
     set:
-      oidc.configUrl: ""
+      silo.oidc.configUrl: ""
     asserts:
       - failedTemplate:
-          errorMessage: oidc.configUrl is required when oidc.enabled is true
+          errorMessage: silo.oidc.configUrl is required when silo.oidc.enabled is true
+
+  - it: fails when silo reads the OIDC client keys from another Secret
+    template: templates/credentials-secret.yaml
+    set:
+      silo.oidc.existingClientSecretName: other-secret
+    asserts:
+      - failedTemplate:
+          errorMessage: "silo.oidc.existingClientSecretName must be minio-credentials (silo.existingSecret), because this chart writes the OIDC client keys into that Secret"
+
+  - it: fails when silo.fullnameOverride is empty
+    template: templates/certificate.yaml
+    set:
+      silo.fullnameOverride: ""
+      ingressRoute.enabled: false
+    asserts:
+      - failedTemplate:
+          errorMessage: "silo.fullnameOverride is required, because the certificate DNS names and the IngressRoute services come from it"
 
   - it: fails when the routes are on without an api host
     template: templates/ingressroutes.yaml

@@ -9,7 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The silo chart dependency (`oci://ghcr.io/raulstechtips/charts/silo` 7.0.5, from pgsty/silo `RELEASE.2026-11-12T00-00-00Z`) with the image `docker.io/pgsty/silo` (DEVSECOPS-229).
+- An InfisicalStaticSecret for the root and OIDC credentials (`minio-credentials`) and one for the internal CA (`minio-ca`, `ca.crt` only) (DEVSECOPS-229).
+
 ### Changed
+
+- The chart deploys Silo instead of a MinIO Operator Tenant: 3 pods with 2 drives of 30Gi each, TLS between the pods with the internal CA, and IngressRoutes to `minio:9000` and `minio-console:9001` (DEVSECOPS-229).
+- `argo-deploy` is off, so that the dev Tenant does not change (DEVSECOPS-229).
+
+### Removed
+
+- The copied MinIO tenant chart templates, `poolDefaults` and the `config.env` Secret (DEVSECOPS-229).
 
 ### Fixed
 

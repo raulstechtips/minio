@@ -1,34 +1,35 @@
-{{- /* raulstechtips: MinIO server certificate from cert-manager. */ -}}
-{{- if .Values.tls.enabled }}
-{{- $tenant := include "minio.tenantName" . }}
+{{- /* raulstechtips: Silo server certificate from cert-manager, for the Secret in silo.tls.certSecret. */ -}}
+{{- if .Values.silo.tls.enabled }}
+{{- $full := include "minio.fullname" . }}
 {{- $ns := .Release.Namespace }}
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
-  name: {{ printf "%s-minio-certificate" $tenant }}
+  name: {{ printf "%s-certificate" $full }}
   namespace: {{ $ns }}
   labels:
     {{- include "minio.labels" . | nindent 4 }}
 spec:
-  secretName: {{ include "minio.tlsSecretName" . }}
+  secretName: {{ required "silo.tls.certSecret is required when silo.tls.enabled is true" .Values.silo.tls.certSecret }}
   duration: 8760h # 1 year
   renewBefore: 720h # 30 days
-  {{- with .Values.tls.organization }}
+  {{- with .Values.certificate.organization }}
   subject:
     organizations:
       - {{ . }}
   {{- end }}
-  # The S3 Service (minio), the pod hostnames (<tenant>-hl), every Service in the namespace,
-  # and one more name that the first tenant (tenant-s3) had from the start. The last name matches
-  # no Service; it stays so that the certificate does not change (no reissue).
+  # The S3 Service, the console Service, and the pod names that silo uses between the pods
+  # (<fullname>-N.<fullname>-svc.<namespace>.svc).
   dnsNames:
-    - {{ printf "minio.%s" $ns }}
-    - {{ printf "minio.%s.svc" $ns }}
-    - {{ printf "minio.%s.svc.cluster.local" $ns }}
-    - {{ printf "*.%s-hl.%s.svc.cluster.local" $tenant $ns | quote }}
-    - {{ printf "*.%s.svc.cluster.local" $ns | quote }}
-    - {{ printf "*.%s.minio.%s.svc.cluster.local" $tenant $ns | quote }}
+    - {{ $full }}
+    - {{ printf "%s.%s" $full $ns }}
+    - {{ printf "%s.%s.svc" $full $ns }}
+    - {{ printf "%s.%s.svc.cluster.local" $full $ns }}
+    - {{ printf "%s-console.%s.svc" $full $ns }}
+    - {{ printf "%s-console.%s.svc.cluster.local" $full $ns }}
+    - {{ printf "*.%s-svc.%s.svc" $full $ns | quote }}
+    - {{ printf "*.%s-svc.%s.svc.cluster.local" $full $ns | quote }}
   issuerRef:
-    name: {{ required "tls.issuerRef.name is required when tls.enabled is true" .Values.tls.issuerRef.name }}
-    kind: {{ required "tls.issuerRef.kind is required when tls.enabled is true" .Values.tls.issuerRef.kind }}
+    name: {{ required "certificate.issuerRef.name is required when silo.tls.enabled is true" .Values.certificate.issuerRef.name }}
+    kind: {{ required "certificate.issuerRef.kind is required when silo.tls.enabled is true" .Values.certificate.issuerRef.kind }}
 {{- end }}

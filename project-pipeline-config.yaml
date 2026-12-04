@@ -1,6 +1,6 @@
 project-config:
   project-name: minio
-  project-description: "Helm chart that installs Minio in the cluster"
+  project-description: "Helm chart that installs Silo (S3, a MinIO fork) in the cluster"
   project-namespace: minio
   publish-targets: [ghcr]
   pipeline-steps:
@@ -8,4 +8,4 @@ project-config:
     trivy-scan: true
     opengrep-scan: true
     helm-package-upload: true
-    argo-deploy: true
+    argo-deploy: false

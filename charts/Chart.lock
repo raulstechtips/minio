@@ -1,0 +1,6 @@
+dependencies:
+- name: silo
+  repository: oci://ghcr.io/raulstechtips/charts
+  version: 7.0.5
+digest: sha256:1c41367733f8a81c9b2dfc5f3cab633eae7071e2d10bdbb2a63fc5bb7092f642
+generated: "2026-12-03T20:17:59.777621-05:00"

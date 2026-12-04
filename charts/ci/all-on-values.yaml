@@ -1,42 +1,25 @@
 # Every chart feature on, with dummy non-secret strings. Used by helm lint, kubeconform and the unit tests.
-tenant:
-  name: s3-test
-  pools:
-    - name: pool-0
-      servers: 4
-      volumesPerServer: 2
-      size: 20Gi
-      storageClassName: fake-storage-class
-    - name: pool-1
-      servers: 4
-      volumesPerServer: 1
-      size: 5Gi
-      resources:
-        requests:
-          cpu: 100m
-          memory: 128Mi
-      affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              - matchExpressions:
-                  - key: fake-node-label
-                    operator: Exists
+silo:
+  oidc:
+    enabled: true
+    configUrl: https://idp.example.test/realms/fake/.well-known/openid-configuration
+  environment:
+    MINIO_SERVER_URL: https://api-one.example.test
+    MINIO_BROWSER_REDIRECT_URL: https://console.example.test
 infisical:
   authRef:
     name: fake-auth
     namespace: fake-auth-namespace
   projectSlug: fake-project
   environmentSlug: fake-env
-  secretPath: /fake/minio
-  recursive: false
   refreshInterval: 5m
-oidc:
-  enabled: true
-  configUrl: https://idp.example.test/realms/fake/.well-known/openid-configuration
-tls:
-  externalCertSecrets:
-    - fake-public-tls
+  credentialsPath: /fake/minio
+  caPath: /fake/certificates
+certificate:
+  issuerRef:
+    name: fake-issuer
+    kind: Issuer
+  organization: fake-org
 ingressRoute:
   enabled: true
   middlewares:

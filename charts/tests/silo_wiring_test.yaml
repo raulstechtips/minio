@@ -1,0 +1,112 @@
+suite: Upstream silo wiring with the chart values
+templates:
+  - charts/silo/templates/statefulset.yaml
+  - charts/silo/templates/poddisruptionbudget.yaml
+  - charts/silo/templates/secrets.yaml
+  - charts/silo/templates/post-job.yaml
+release:
+  name: minio
+  namespace: minio
+values:
+  - ../ci/all-on-values.yaml
+tests:
+  - it: runs 3 pods with 2 drives each over https between the pods
+    template: charts/silo/templates/statefulset.yaml
+    documentIndex: 1
+    asserts:
+      - isKind: { of: StatefulSet }
+      - equal: { path: metadata.name, value: minio }
+      - equal: { path: spec.replicas, value: 3 }
+      - equal: { path: spec.serviceName, value: minio-svc }
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: 'silo server https://minio-\{0\.\.\.2\}\.minio-svc\.minio\.svc/export-\{0\.\.\.1\} '
+      - equal: { path: 'spec.template.spec.containers[0].image', value: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z }
+      - equal: { path: 'spec.volumeClaimTemplates[0].spec.storageClassName', value: longhorn-storage-class-local }
+      - equal: { path: 'spec.volumeClaimTemplates[1].spec.storageClassName', value: longhorn-storage-class-local }
+      - lengthEqual: { path: spec.volumeClaimTemplates, count: 2 }
+      - equal: { path: 'spec.volumeClaimTemplates[0].spec.resources.requests.storage', value: 30Gi }
+      - equal: { path: 'spec.volumeClaimTemplates[1].spec.resources.requests.storage', value: 30Gi }
+
+  - it: mounts the server certificate and only the internal CA as trusted CAs
+    template: charts/silo/templates/statefulset.yaml
+    documentIndex: 1
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: cert-secret-volume
+            secret:
+              secretName: minio-tls
+              items:
+                - { key: tls.crt, path: public.crt }
+                - { key: tls.key, path: private.key }
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: trusted-cert-secret-volume
+            secret:
+              secretName: minio-ca
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content: { name: trusted-cert-secret-volume, mountPath: /etc/silo/certs/CAs }
+
+  - it: reads the root and OIDC credentials from the Secret that this chart syncs
+    template: charts/silo/templates/statefulset.yaml
+    documentIndex: 1
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: MINIO_ROOT_USER, valueFrom: { secretKeyRef: { name: minio-credentials, key: rootUser } } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: MINIO_ROOT_PASSWORD, valueFrom: { secretKeyRef: { name: minio-credentials, key: rootPassword } } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: MINIO_IDENTITY_OPENID_CLIENT_ID, valueFrom: { secretKeyRef: { name: minio-credentials, key: oidcClientId } } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: MINIO_IDENTITY_OPENID_CLIENT_SECRET, valueFrom: { secretKeyRef: { name: minio-credentials, key: oidcClientSecret } } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: MINIO_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC, value: "on" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: MINIO_IDENTITY_OPENID_REDIRECT_URI, value: null }
+
+  - it: keeps the metrics endpoint behind authentication
+    template: charts/silo/templates/statefulset.yaml
+    documentIndex: 1
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: MINIO_PROMETHEUS_AUTH_TYPE, value: public }
+
+  - it: places one pod per node with the chart resources and a hardened container
+    template: charts/silo/templates/statefulset.yaml
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0]
+          value: { labelSelector: { matchLabels: { app: silo } }, topologyKey: kubernetes.io/hostname }
+      - equal: { path: spec.template.metadata.labels.app, value: silo }
+      - equal:
+          path: spec.template.spec.containers[0].resources
+          value:
+            requests: { cpu: 250m, memory: 1Gi, ephemeral-storage: 500Mi }
+            limits: { memory: 5Gi, ephemeral-storage: 500Mi }
+      - equal: { path: 'spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation', value: false }
+      - equal: { path: 'spec.template.spec.containers[0].securityContext.capabilities.drop', value: [ALL] }
+
+  - it: limits node drains to one silo pod at a time
+    template: charts/silo/templates/poddisruptionbudget.yaml
+    asserts:
+      - equal: { path: spec.maxUnavailable, value: 1 }
+      - equal: { path: spec.selector.matchLabels.app, value: silo }
+
+  - it: creates no root credentials Secret and no post-install job
+    templates:
+      - charts/silo/templates/secrets.yaml
+      - charts/silo/templates/post-job.yaml
+    asserts:
+      - hasDocuments: { count: 0 }

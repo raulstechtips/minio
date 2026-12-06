@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "additionalProperties": false,
-  "required": ["silo", "infisical", "certificate", "ingressRoute"],
+  "required": ["activeProfile", "networkPolicy", "silo", "infisical", "certificate", "ingressRoute"],
   "definitions": {
     "name": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 },
     "middlewares": {
@@ -25,7 +25,31 @@
     }
   },
   "properties": {
-    "global": { "type": "object" },
+    "global": {
+      "type": "object",
+      "properties": {
+        "activeProfile": { "enum": ["prod", "dev"] }
+      }
+    },
+    "activeProfile": { "enum": ["prod", "dev"] },
+    "networkPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["traefik", "extraEgress"],
+      "properties": {
+        "traefik": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["namespace", "podLabels", "websecurePort"],
+          "properties": {
+            "namespace": { "type": "string", "minLength": 1 },
+            "podLabels": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string" } },
+            "websecurePort": { "type": "integer", "minimum": 1, "maximum": 65535 }
+          }
+        },
+        "extraEgress": { "type": "array", "items": { "type": "object" } }
+      }
+    },
     "silo": { "type": "object" },
     "infisical": {
       "type": "object",

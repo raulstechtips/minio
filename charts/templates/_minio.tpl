@@ -66,3 +66,14 @@ spec:
   tls:
     secretName: {{ required (printf "tlsSecretName is required for IngressRoute %s (set ingressRoute.tlsSecretName or the tlsSecretName of the host)" .name) $tls | quote }}
 {{- end -}}
+
+{{/* Active profile: global.activeProfile wins over activeProfile. */}}
+{{- define "minio.activeProfile" -}}
+{{- dig "activeProfile" "" (.Values.global | default dict) | default .Values.activeProfile -}}
+{{- end -}}
+
+{{/* Labels of the Silo pods (silo chart: app is the chart name, release is the release name). */}}
+{{- define "minio.siloPodLabels" -}}
+app: {{ .Values.silo.nameOverride | default "silo" }}
+release: {{ .Release.Name }}
+{{- end -}}

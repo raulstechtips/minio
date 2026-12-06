@@ -1,0 +1,72 @@
+suite: Prod NetworkPolicy
+templates:
+  - templates/networkpolicy.yaml
+release:
+  name: minio
+  namespace: minio
+values:
+  - ../ci/all-on-values.yaml
+tests:
+  - it: renders the Silo policy with the prod profile
+    asserts:
+      - hasDocuments: { count: 1 }
+      - equal: { path: metadata.name, value: minio-silo }
+      - equal:
+          path: spec.podSelector.matchLabels
+          value: { app: silo, release: minio }
+      - equal: { path: spec.policyTypes, value: [Ingress, Egress] }
+  - it: renders nothing with the dev profile
+    set:
+      activeProfile: dev
+    asserts:
+      - hasDocuments: { count: 0 }
+  - it: lets global.activeProfile win
+    set:
+      global.activeProfile: dev
+    asserts:
+      - hasDocuments: { count: 0 }
+  - it: allows ingress from Traefik on both ports and from the Silo pods on the API port
+    asserts:
+      - equal:
+          path: spec.ingress
+          value:
+            - from:
+                - namespaceSelector:
+                    matchLabels: { kubernetes.io/metadata.name: traefik }
+                  podSelector:
+                    matchLabels: { app.kubernetes.io/name: traefik }
+              ports:
+                - { port: 9000, protocol: TCP }
+                - { port: 9001, protocol: TCP }
+            - from:
+                - podSelector:
+                    matchLabels: { app: silo, release: minio }
+              ports:
+                - { port: 9000, protocol: TCP }
+  - it: allows egress to DNS, the Silo pods and Traefik only
+    asserts:
+      - lengthEqual: { path: spec.egress, count: 3 }
+      - equal:
+          path: spec.egress[1]
+          value:
+            to:
+              - podSelector:
+                  matchLabels: { app: silo, release: minio }
+            ports:
+              - { port: 9000, protocol: TCP }
+      - equal:
+          path: spec.egress[2].ports
+          value:
+            - { port: 8443, protocol: TCP }
+  - it: appends extraEgress rules
+    set:
+      networkPolicy.extraEgress:
+        - to:
+            - ipBlock: { cidr: 198.51.100.0/24 }
+          ports:
+            - { port: 443, protocol: TCP }
+    asserts:
+      - lengthEqual: { path: spec.egress, count: 4 }
+      - equal:
+          path: spec.egress[3].to[0].ipBlock.cidr
+          value: 198.51.100.0/24

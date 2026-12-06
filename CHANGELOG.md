@@ -11,11 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The silo chart dependency (`oci://ghcr.io/raulstechtips/charts/silo` 7.0.5, from pgsty/silo `RELEASE.2026-11-12T00-00-00Z`) with the image `docker.io/pgsty/silo` (DEVSECOPS-229).
 - An InfisicalStaticSecret for the root and OIDC credentials (`minio-credentials`) and one for the internal CA (`minio-ca`, `ca.crt` only) (DEVSECOPS-229).
+- Add `activeProfile` (default `prod`, `global.activeProfile` wins). With `prod`, the NetworkPolicy `<release>-silo` denies all traffic to and from the Silo pods, then allows: ingress from Traefik on 9000 and 9001 and from the other Silo pods on 9000; egress to DNS, the other Silo pods, Traefik and `networkPolicy.extraEgress` ([DEVSECOPS-235](https://raulstechtips.atlassian.net/browse/DEVSECOPS-235)).
 
 ### Changed
 
 - The chart deploys Silo instead of a MinIO Operator Tenant: 3 pods with 2 drives of 30Gi each, TLS between the pods with the internal CA, and IngressRoutes to `minio:9000` and `minio-console:9001` (DEVSECOPS-229).
 - `argo-deploy` is off, so that the dev Tenant does not change (DEVSECOPS-229).
+- Run Silo with a read-only root filesystem and an emptyDir on `/tmp` ([DEVSECOPS-235](https://raulstechtips.atlassian.net/browse/DEVSECOPS-235)).
+- Run Silo with the namespace `default` ServiceAccount, which this chart writes with `automountServiceAccountToken: false`, instead of `silo-sa`. Silo does not call the Kubernetes API ([DEVSECOPS-235](https://raulstechtips.atlassian.net/browse/DEVSECOPS-235)).
 
 ### Removed
 

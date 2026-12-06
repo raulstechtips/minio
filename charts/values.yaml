@@ -2,6 +2,24 @@
 # No secret values here. Environment values (hosts, Infisical connection, OIDC URL) go in
 # cluster-config apps/<env>/minio.yaml.
 
+# prod renders the NetworkPolicy; dev renders none. global.activeProfile wins.
+activeProfile: prod
+
+# Used only when the active profile is prod. The Silo pods get a default deny, then:
+# ingress from Traefik (API and console) and from the other Silo pods (API port);
+# egress to DNS, the other Silo pods, Traefik (Keycloak OIDC, and the console calls MINIO_SERVER_URL)
+# and extraEgress. No public internet and no API server egress.
+networkPolicy:
+  traefik:
+    namespace: traefik
+    podLabels:
+      app.kubernetes.io/name: traefik
+    # Traefik pod port behind the LoadBalancer 443 (internal hosts such as Keycloak and s3-api).
+    websecurePort: 8443
+  # More egress rules (NetworkPolicy egress rule list), for example bucket replication or
+  # notification targets outside the cluster.
+  extraEgress: []
+
 # Values of the upstream silo chart 7.0.5. Only the values that differ from the silo defaults are
 # here; see the silo chart values.yaml for the others. The names below are also read by the
 # templates of this chart, so each name has one place only.
@@ -66,12 +84,25 @@ silo:
   containerSecurityContext:
     runAsNonRoot: true
     allowPrivilegeEscalation: false
-    readOnlyRootFilesystem: false
+    # Silo writes only to the drives, the mounted certificates and /tmp (emptyDir below).
+    readOnlyRootFilesystem: true
     capabilities:
       drop:
         - ALL
     seccompProfile:
       type: RuntimeDefault
+  # Silo does not call the Kubernetes API. The silo chart has no automount value, and it sets
+  # serviceAccountName only when it creates its own ServiceAccount. So the pods use the namespace
+  # `default` ServiceAccount, which this chart writes without a token mount
+  # (templates/serviceaccount.yaml).
+  serviceAccount:
+    create: false
+  extraVolumes:
+    - name: tmp
+      emptyDir: {}
+  extraVolumeMounts:
+    - name: tmp
+      mountPath: /tmp
   # One pod per node. `app: silo` is the pod label of the silo chart.
   affinity:
     podAntiAffinity:

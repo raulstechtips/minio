@@ -73,13 +73,18 @@ Every value under `silo:` is a value of the upstream silo chart. `charts/values.
 | `silo.metrics.serviceMonitor.public` | `false` | The silo default `true` makes the metrics endpoint open without authentication |
 | `silo.podDisruptionBudget` | on, `maxUnavailable: 1` | A node drain stops one silo pod at a time |
 | `silo.resources` | requests 250m CPU, 1Gi memory; limit 5Gi memory, no CPU limit; ephemeral storage 500Mi | |
-| `silo.containerSecurityContext` | non-root, no privilege escalation, all capabilities dropped, `RuntimeDefault` seccomp | |
+| `silo.containerSecurityContext` | non-root, no privilege escalation, all capabilities dropped, `RuntimeDefault` seccomp, read-only root filesystem | Pod Security `restricted` |
+| `silo.extraVolumes`, `extraVolumeMounts` | emptyDir on `/tmp` | The only writable path outside the drives, with the read-only root filesystem |
+| `silo.serviceAccount.create` | `false` | The pods use the namespace `default` ServiceAccount. This chart writes it with `automountServiceAccountToken: false`, because Silo does not call the Kubernetes API. The silo chart sets `serviceAccountName` only when it creates its own ServiceAccount |
 | `silo.affinity` | required pod anti-affinity on `kubernetes.io/hostname` (`app: silo`) | One pod per node |
 
 The values of this chart:
 
 | Value | Default | Purpose |
 | --- | --- | --- |
+| `activeProfile` | `prod` | `prod` renders the NetworkPolicy `<release>-silo`. `dev` renders none. `global.activeProfile` wins |
+| `networkPolicy.traefik.*` | `traefik`, `app.kubernetes.io/name: traefik`, `websecurePort: 8443` | Traefik pods: the only ingress source, and the egress path to Keycloak and the API host |
+| `networkPolicy.extraEgress` | `[]` | More egress rules (NetworkPolicy egress rule list), for example bucket replication or notification targets outside the cluster |
 | `infisical.authRef` | `infisical-dev-universal-auth` in `default` | The `InfisicalAuth` to use |
 | `infisical.projectSlug`, `environmentSlug` | `k3s-ntpo`, `prod` | The Infisical project and environment |
 | `infisical.refreshInterval` | `1m` | How often the operator reads Infisical |
@@ -92,6 +97,15 @@ The values of this chart:
 | `ingressRoute.middlewares`, `tlsSecretName` | `[]`, `""` | Defaults for each host |
 | `ingressRoute.console.host` | `""` | The console host (object `minio-ingress-console`, to `minio-console:9001`). Empty: no console route |
 | `ingressRoute.api.hosts` | `[]` | The S3 API hosts. Each entry: `name` (object `minio-ingress-api-<name>`, to `minio:9000`), `host`, and optional `entryPoints`, `ingressClass`, `middlewares`, `tlsSecretName` |
+
+With the `prod` profile, the Silo pods get a default deny, then:
+
+| Direction | Allowed |
+| --- | --- |
+| Ingress | Traefik on 9000 and 9001; the other Silo pods on 9000 |
+| Egress | DNS; the other Silo pods on 9000; Traefik 8443 (Keycloak OIDC, and the console calls `MINIO_SERVER_URL`); `networkPolicy.extraEgress` |
+
+There is no public internet and no API server egress. Every client (Harbor, Jenkins, scripts, browsers) must use the Traefik hosts, not the `minio` Service.
 
 Silo reads the credentials and the settings only when a pod starts. After you change a value in Infisical, restart the StatefulSet.
 

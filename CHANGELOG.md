@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Set `argo-release-targets` in `project-pipeline-config.yaml`. When `argo-deploy` is on, a release opens a `cluster-config` pull request for `argo/prod/minio.yaml`. The library no longer uses `project-name` as a default target ([DEVSECOPS-239](https://raulstechtips.atlassian.net/browse/DEVSECOPS-239)).
 - The chart deploys Silo instead of a MinIO Operator Tenant: 3 pods with 2 drives of 30Gi each, TLS between the pods with the internal CA, and IngressRoutes to `minio:9000` and `minio-console:9001` (DEVSECOPS-229).
 - `argo-deploy` is off, so that the dev Tenant does not change (DEVSECOPS-229).
 - Run Silo with a read-only root filesystem and an emptyDir on `/tmp` ([DEVSECOPS-235](https://raulstechtips.atlassian.net/browse/DEVSECOPS-235)).

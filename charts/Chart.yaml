@@ -2,7 +2,7 @@ apiVersion: v2
 name: minio
 description: "Silo (pgsty/silo, a maintained MinIO fork) from the upstream silo chart, plus the root and OIDC credentials and the internal CA from Infisical, a cert-manager certificate and one Traefik IngressRoute per host."
 type: application
-version: 0.2.0-main-821ee97-5
+version: 0.2.0-main-2d2289a-8
 appVersion: "RELEASE.2026-11-12T00-00-00Z"
 dependencies:
   # A copy of pgsty/silo helm/silo at tag RELEASE.2026-11-12T00-00-00Z, pushed without changes

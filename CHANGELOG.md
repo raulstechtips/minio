@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [1.0.0] - 2026-12-12
+
+### Added
+
 - [DEVSECOPS-235](https://raulstechtips.atlassian.net/browse/DEVSECOPS-235)
     - Add `activeProfile` (default `prod`, `global.activeProfile` wins). With `prod`, the NetworkPolicy `<release>-silo` denies all traffic to and from the Silo pods, then allows: ingress from Traefik on 9000 and 9001 and from the other Silo pods on 9000; egress to DNS, the other Silo pods, Traefik and `networkPolicy.extraEgress`.
 
@@ -33,15 +41,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - The chart deploys Silo instead of a MinIO Operator Tenant: 3 pods with 2 drives of 30Gi each, TLS between the pods with the internal CA, and IngressRoutes to `minio:9000` and `minio-console:9001`.
     - `argo-deploy` is off, so that the dev Tenant does not change.
 
-
 ### Removed
 
 - [DEVSECOPS-229](https://raulstechtips.atlassian.net/browse/DEVSECOPS-229)
     - The copied MinIO tenant chart templates, `poolDefaults` and the `config.env` Secret.
 
-### Fixed
-
 ## [0.1.0] - 2026-11-08
 
-[Unreleased]: https://github.com/raulstechtips/minio/compare/0.1.0...HEAD
+[Unreleased]: https://github.com/raulstechtips/minio/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/raulstechtips/minio/compare/0.1.0...1.0.0
 [0.1.0]: https://github.com/raulstechtips/minio/releases/tag/0.1.0

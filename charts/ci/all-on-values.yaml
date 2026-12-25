@@ -14,7 +14,6 @@ infisical:
   environmentSlug: fake-env
   refreshInterval: 5m
   credentialsPath: /fake/minio
-  caPath: /fake/certificates
 certificate:
   issuerRef:
     name: fake-issuer

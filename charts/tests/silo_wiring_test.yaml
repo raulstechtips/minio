@@ -46,7 +46,7 @@ tests:
           content:
             name: trusted-cert-secret-volume
             secret:
-              secretName: minio-ca
+              secretName: raulstechtips-internal-ca-key-pair
       - contains:
           path: spec.template.spec.containers[0].volumeMounts
           content: { name: trusted-cert-secret-volume, mountPath: /etc/silo/certs/CAs }

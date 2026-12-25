@@ -50,9 +50,10 @@ silo:
     certSecret: minio-tls
     publicCrt: tls.crt
     privateKey: tls.key
-  # The internal CA, so that each pod trusts the certificates of the other pods. The chart mounts
-  # every key of this Secret into certs/CAs, so templates/ca-secret.yaml writes only ca.crt.
-  trustedCertsSecret: minio-ca
+  # The internal CA, so that each pod trusts the certificates of the other pods. trust-manager creates
+  # this Secret in every namespace. The chart mounts every key of it into certs/CAs, so it must have
+  # only ca.crt.
+  trustedCertsSecret: raulstechtips-internal-ca-key-pair
   oidc:
     enabled: false
     # The realm discovery URL. Required when oidc.enabled is true.
@@ -124,8 +125,6 @@ infisical:
   # Folder with MINIO_ROOT_USER and MINIO_ROOT_PASSWORD, and with silo.oidc.enabled also
   # MINIO_IDENTITY_OPENID_CLIENT_ID and MINIO_IDENTITY_OPENID_CLIENT_SECRET.
   credentialsPath: /minio
-  # Folder with the internal CA certificate (key ca.crt).
-  caPath: /certificates/internal
 
 # Server certificate from cert-manager (templates/certificate.yaml), for the Secret in
 # silo.tls.certSecret.

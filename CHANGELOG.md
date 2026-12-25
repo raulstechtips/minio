@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+### Fixed
+
+## [1.1.0] - 2026-12-25
+
+### Changed
+
 - [DEVSECOPS-251](https://raulstechtips.atlassian.net/browse/DEVSECOPS-251)
   - Read the internal CA from the Secret `raulstechtips-internal-ca-key-pair`, which trust-manager creates with only `ca.crt`. Install trust-manager and its `Bundle` before this version.
 
@@ -23,8 +29,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - [DEVSECOPS-251](https://raulstechtips.atlassian.net/browse/DEVSECOPS-251)
   - Remove the `InfisicalStaticSecret` `minio-ca` and the value `infisical.caPath`. After the upgrade, delete the `minio-ca` objects by hand.
-
-### Fixed
 
 ## [1.0.0] - 2026-12-12
 
@@ -61,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - 2026-11-08
 
-[Unreleased]: https://github.com/raulstechtips/minio/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/raulstechtips/minio/compare/1.1.0...HEAD
+[1.1.0]: https://github.com/raulstechtips/minio/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/raulstechtips/minio/compare/0.1.0...1.0.0
 [0.1.0]: https://github.com/raulstechtips/minio/releases/tag/0.1.0

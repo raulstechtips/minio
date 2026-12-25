@@ -8,7 +8,6 @@ One Helm release makes one Silo cluster and everything that belongs to it:
 
 - Silo, from the upstream silo chart (dependency `silo`): a StatefulSet `minio` with its Services `minio` (S3 API, port 9000), `minio-svc` (headless, used between the pods) and `minio-console` (port 9001), and a PodDisruptionBudget.
 - One `InfisicalStaticSecret` that writes the credentials Secret (`minio-credentials`) from Infisical: the root user and password, and with OIDC on also the OIDC client ID and secret.
-- One `InfisicalStaticSecret` that writes the internal CA certificate (`minio-ca`, key `ca.crt` only) from Infisical.
 - A cert-manager `Certificate` (`minio-tls`) for the Services and the pod names, from the internal CA.
 - One Traefik `IngressRoute` per host: one for the console, and one for each S3 API host.
 
@@ -67,7 +66,7 @@ Every value under `silo:` is a value of the upstream silo chart. `charts/values.
 | `silo.persistence` | `30Gi`, `longhorn-storage-class-local` | 6 drives of 30Gi: about 86Gi usable at EC:3 |
 | `silo.existingSecret` | `minio-credentials` | The root user and password come from Infisical, never from values |
 | `silo.tls` | on, `minio-tls`, keys `tls.crt` and `tls.key` | TLS for the API, the console and the traffic between the pods |
-| `silo.trustedCertsSecret` | `minio-ca` | Each pod trusts the internal CA. The silo chart mounts every key of this Secret into `certs/CAs` |
+| `silo.trustedCertsSecret` | `raulstechtips-internal-ca-key-pair` | Each pod trusts the internal CA. trust-manager creates this Secret with only `ca.crt`. The silo chart mounts every key of it into `certs/CAs` |
 | `silo.oidc` | off, client keys in `minio-credentials`, `redirectUri: ""`, display name `Keycloak` | The silo 7.0.5 default `redirectUri` is a placeholder URL |
 | `silo.environment` | `MINIO_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC: "on"` | The login redirect follows the host in the browser |
 | `silo.metrics.serviceMonitor.public` | `false` | The silo default `true` makes the metrics endpoint open without authentication |
@@ -89,7 +88,6 @@ The values of this chart:
 | `infisical.projectSlug`, `environmentSlug` | `k3s-ntpo`, `prod` | The Infisical project and environment |
 | `infisical.refreshInterval` | `1m` | How often the operator reads Infisical |
 | `infisical.credentialsPath` | `/minio` | Folder with `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` and, with OIDC on, `MINIO_IDENTITY_OPENID_CLIENT_ID` and `MINIO_IDENTITY_OPENID_CLIENT_SECRET`. Sub-folders are not read |
-| `infisical.caPath` | `/certificates/internal` | Folder with `ca.crt` of the internal CA. Only `ca.crt` is written to the Secret: the folder also holds the CA private key |
 | `certificate.issuerRef` | `raulstechtips-internal-ca-issuer` (`ClusterIssuer`) | The cert-manager issuer |
 | `certificate.organization` | `raulstechtips` | The certificate subject organization |
 | `ingressRoute.enabled` | `false` | Make the IngressRoutes |
@@ -156,7 +154,8 @@ ingressRoute:
 
 These must already exist. The chart reads them, but never creates them:
 
-- The `InfisicalAuth` in `infisical.authRef`, and the keys above in Infisical at `infisical.credentialsPath` and `infisical.caPath`.
+- The `InfisicalAuth` in `infisical.authRef`, and the keys above in Infisical at `infisical.credentialsPath`.
+- The Secret `raulstechtips-internal-ca-key-pair` with only `ca.crt`, from the trust-manager `Bundle`.
 - The cert-manager issuer in `certificate.issuerRef`.
 - Each TLS Secret in the IngressRoute settings, in the release namespace.
 - The storage class in `silo.persistence.storageClass`.

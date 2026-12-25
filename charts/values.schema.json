@@ -54,7 +54,7 @@
     "infisical": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["authRef", "projectSlug", "environmentSlug", "refreshInterval", "credentialsPath", "caPath"],
+      "required": ["authRef", "projectSlug", "environmentSlug", "refreshInterval", "credentialsPath"],
       "properties": {
         "authRef": {
           "type": "object",
@@ -68,8 +68,7 @@
         "projectSlug": { "type": "string" },
         "environmentSlug": { "type": "string" },
         "refreshInterval": { "type": "string", "minLength": 1 },
-        "credentialsPath": { "type": "string", "pattern": "^/" },
-        "caPath": { "type": "string", "pattern": "^/" }
+        "credentialsPath": { "type": "string", "pattern": "^/" }
       }
     },
     "certificate": {

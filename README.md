@@ -90,6 +90,7 @@ The values of this chart:
 | `infisical.credentialsPath` | `/minio` | Folder with `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` and, with OIDC on, `MINIO_IDENTITY_OPENID_CLIENT_ID` and `MINIO_IDENTITY_OPENID_CLIENT_SECRET`. Sub-folders are not read |
 | `certificate.issuerRef` | `raulstechtips-internal-ca-issuer` (`ClusterIssuer`) | The cert-manager issuer |
 | `certificate.organization` | `raulstechtips` | The certificate subject organization |
+| `certificate.duration`, `certificate.renewBefore` | `2160h`, `720h` | Lifetime of the server certificate, and how long before its end cert-manager renews it. Keep the lifetime shorter than 120 days, or the certificate can live longer than the intermediate CA. |
 | `ingressRoute.enabled` | `false` | Make the IngressRoutes |
 | `ingressRoute.entryPoints`, `ingressClass` | `[websecure]`, `traefik-external` | Defaults for each host |
 | `ingressRoute.middlewares`, `tlsSecretName` | `[]`, `""` | Defaults for each host |

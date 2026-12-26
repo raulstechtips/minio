@@ -133,6 +133,9 @@ certificate:
     name: raulstechtips-internal-ca-issuer
     kind: ClusterIssuer
   organization: raulstechtips
+  # Keep duration shorter than the time that the intermediate CA renews before its end (120 days).
+  duration: 2160h # 90 days
+  renewBefore: 720h # 30 days
 
 # Traefik IngressRoutes: one object for the console host, and one for each api host.
 # Each host can override entryPoints, ingressClass, middlewares and tlsSecretName.

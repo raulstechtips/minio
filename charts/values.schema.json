@@ -85,6 +85,8 @@
             "kind": { "enum": ["ClusterIssuer", "Issuer"] }
           }
         },
+        "duration": {"type": "string", "pattern": "^[1-9][0-9]*h$"},
+        "renewBefore": {"type": "string", "pattern": "^[1-9][0-9]*h$"},
         "organization": { "type": "string" }
       }
     },

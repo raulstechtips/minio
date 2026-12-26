@@ -11,8 +11,8 @@ metadata:
     {{- include "minio.labels" . | nindent 4 }}
 spec:
   secretName: {{ required "silo.tls.certSecret is required when silo.tls.enabled is true" .Values.silo.tls.certSecret }}
-  duration: 8760h # 1 year
-  renewBefore: 720h # 30 days
+  duration: {{ .Values.certificate.duration | quote }}
+  renewBefore: {{ .Values.certificate.renewBefore | quote }}
   {{- with .Values.certificate.organization }}
   subject:
     organizations:
